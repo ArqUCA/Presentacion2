@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EEP1 | Proceso Creativo Arquitectonico</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #0a0a0a; --secondary: #ff4d2e; --accent: #00c9a7;
+            --bg: #f8f9fa; --text: #1a1a1a; --text-light: #666;
+            --white: #ffffff; --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6;
+            overflow-x: hidden; -webkit-font-smoothing: antialiased;
+        }
+        .progress-bar {
+            position: fixed; top: 0; left: 0; height: 3px;
+            background: linear-gradient(90deg, var(--secondary), var(--accent));
+            z-index: 10000; transition: width 0.1s; width: 0%;
+        }
+        .nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(20px);
+            padding: 1rem; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05); transition: var(--transition);
+        }
+        .nav.scrolled { padding: 0.7rem 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .nav-logo { font-weight: 800; font-size: 1.2rem; color: var(--primary); letter-spacing: -1px; display: flex; align-items: center; gap: 0.5rem; }
+        .nav-logo::before { content: '◆'; color: var(--secondary); font-size: 0.8rem; }
+        .menu-toggle { display: block; background: none; border: none; cursor: pointer; padding: 0.5rem; z-index: 1001; width: 40px; height: 40px; position: relative; }
+        .menu-toggle span { display: block; width: 25px; height: 2px; background: var(--primary); margin: 6px auto; transition: var(--transition); border-radius: 1px; }
+        .menu-toggle.active span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+        .menu-toggle.active span:nth-child(2) { opacity: 0; }
+        .menu-toggle.active span:nth-child(3) { transform: rotate(-45deg) translate(7px, -6px); }
+        .nav-links {
+            position: fixed; top: 60px; left: 0; right: 0; background: var(--white);
+            flex-direction: column; padding: 2rem; gap: 0; list-style: none;
+            transform: translateY(-150%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); display: flex; max-height: calc(100vh - 60px); overflow-y: auto;
+        }
+        .nav-links.active { transform: translateY(0); }
+        .nav-links li { border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .nav-links a { text-decoration: none; color: var(--text); font-weight: 600; font-size: 1.1rem; padding: 1.2rem 0; display: block; transition: var(--transition); position: relative; padding-left: 1.5rem; }
+        .nav-links a::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; background: var(--secondary); border-radius: 50%; opacity: 0; transition: var(--transition); }
+        .nav-links a:hover { color: var(--secondary); padding-left: 2rem; }
+        .nav-links a:hover::before { opacity: 1; }
+        section { width: 100%; position: relative; overflow: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+        .hero {
+            min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.7)), url('https://kimi-web-img.moonshot.cn/img/upload.wikimedia.org/3971034b9549fa4345364096600140e662a11630.jpg');
+            background-size: cover; background-position: center; background-attachment: fixed;
+            color: var(--white); text-align: center; padding: 6rem 1.5rem 4rem;
+        }
+        .hero-content { position: relative; z-index: 2; max-width: 900px; animation: fadeInUp 1s ease-out; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); color: var(--white); padding: 0.8rem 1.5rem; border-radius: 50px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 2rem; border: 1px solid rgba(255,255,255,0.2); }
+        .hero-badge::before { content: ''; width: 8px; height: 8px; background: var(--secondary); border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .hero h1 { font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 800; line-height: 1; margin-bottom: 1.5rem; letter-spacing: -3px; }
+        .hero h1 span { display: block; font-size: clamp(1.2rem, 4vw, 2rem); font-weight: 300; letter-spacing: 5px; text-transform: uppercase; margin-top: 1rem; opacity: 0.9; }
+        .hero-subtitle { font-size: clamp(1rem, 2.5vw, 1.3rem); font-weight: 300; opacity: 0.9; max-width: 600px; margin: 0 auto 3rem; line-height: 1.7; }
+        .hero-cta { display: inline-flex; align-items: center; gap: 0.8rem; background: var(--secondary); color: var(--white); padding: 1.2rem 2.5rem; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 1rem; transition: var(--transition); border: 2px solid var(--secondary); text-transform: uppercase; letter-spacing: 1px; }
+        .hero-cta:hover { background: transparent; transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,77,46,0.3); }
+        .hero-cta::after { content: '↓'; font-size: 1.2rem; transition: transform 0.3s; }
+        .hero-cta:hover::after { transform: translateY(3px); }
+        .hero-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 4rem; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .stat { text-align: center; padding: 1.5rem 1rem; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); transition: var(--transition); }
+        .stat:hover { transform: translateY(-5px); background: rgba(255,255,255,0.15); }
+        .stat-number { font-size: 2.5rem; font-weight: 800; color: var(--accent); display: block; line-height: 1; margin-bottom: 0.5rem; }
+        .stat-label { font-size: 0.75rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 1px; }
+        .section-header { text-align: center; margin-bottom: 4rem; padding-top: 2rem; }
+        .section-tag { color: var(--secondary); font-weight: 700; text-transform: uppercase; letter-spacing: 3px; font-size: 0.85rem; margin-bottom: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .section-tag::before, .section-tag::after { content: ''; width: 30px; height: 1px; background: var(--secondary); }
+        .section-title { font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 800; color: var(--primary); letter-spacing: -1px; line-height: 1.2; }
+        .philosophy { padding: 6rem 0; background: var(--white); }
+        .philosophy-grid { display: grid; grid-template-columns: 1fr; gap: 3rem; align-items: center; }
+        .philosophy-image { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.2); }
+        .philosophy-image img { width: 100%; height: 400px; object-fit: cover; display: block; transition: transform 0.6s; }
+        .philosophy-image:hover img { transform: scale(1.05); }
+        .philosophy-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.5), transparent 50%); }
+        .image-caption { position: absolute; bottom: 1.5rem; left: 1.5rem; right: 1.5rem; color: var(--white); z-index: 2; }
+        .image-caption h4 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.3rem; }
+        .image-caption p { font-size: 0.9rem; opacity: 0.9; }
+        .philosophy-content h3 { font-size: 2rem; font-weight: 800; margin-bottom: 1.5rem; color: var(--primary); line-height: 1.3; }
+        .philosophy-content p { font-size: 1.1rem; color: var(--text-light); margin-bottom: 1.5rem; line-height: 1.8; }
+        .quote-box { background: var(--primary); color: var(--white); padding: 2rem; border-radius: 16px; margin: 2rem 0; position: relative; font-size: 1.1rem; line-height: 1.7; font-style: italic; }
+        .quote-box::before { content: '"'; font-size: 4rem; color: var(--secondary); position: absolute; top: -10px; left: 20px; font-family: Georgia, serif; line-height: 1; }
+        .quote-author { display: block; margin-top: 1rem; font-style: normal; font-weight: 700; color: var(--accent); }
+
+        .timeline-section { padding: 6rem 0; background: linear-gradient(to bottom, var(--bg), var(--white)); }
+        .timeline { position: relative; max-width: 800px; margin: 0 auto; }
+        .timeline::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, var(--secondary), var(--accent)); }
+        .timeline-item { position: relative; padding-left: 60px; padding-bottom: 3rem; opacity: 0; transform: translateX(-20px); transition: all 0.6s; }
+        .timeline-item.visible { opacity: 1; transform: translateX(0); }
+        .timeline-dot { position: absolute; left: 11px; top: 5px; width: 20px; height: 20px; background: var(--white); border: 4px solid var(--secondary); border-radius: 50%; z-index: 2; }
+        .timeline-content { background: var(--white); padding: 2rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border-left: 4px solid var(--secondary); }
+        .timeline-phase { color: var(--secondary); font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 0.5rem; }
+        .timeline-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.8rem; color: var(--primary); }
+        .timeline-desc { color: var(--text-light); line-height: 1.6; }
+        .techniques-showcase { padding: 6rem 0; background: var(--primary); color: var(--white); position: relative; }
+        .techniques-showcase::before { content: ''; position: absolute; inset: 0; background: url('https://kimi-web-img.moonshot.cn/img/images.adsttc.com/933c99a7af39992681a0d7a6924decfcd5434714.jpg'); background-size: cover; background-position: center; opacity: 0.1; }
+        .techniques-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; position: relative; z-index: 2; }
+        .technique-card { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 1.5rem; transition: var(--transition); cursor: pointer; position: relative; overflow: hidden; }
+        .technique-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: var(--secondary); transform: scaleX(0); transition: transform 0.3s; }
+        .technique-card:hover { transform: translateY(-5px); background: rgba(255,255,255,0.1); border-color: var(--secondary); }
+        .technique-card:hover::before { transform: scaleX(1); }
+        .technique-icon { font-size: 2rem; margin-bottom: 0.8rem; }
+        .technique-name { font-weight: 700; font-size: 1rem; margin-bottom: 0.3rem; }
+        .technique-desc { font-size: 0.85rem; opacity: 0.7; line-height: 1.4; }
+        .case-studies { padding: 6rem 0; background: var(--white); }
+        .gallery-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+        .case-card { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); cursor: pointer; height: 400px; }
+        .case-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s; }
+        .case-card:hover img { transform: scale(1.1); }
+        .case-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.3) 50%, transparent 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 2rem; transition: var(--transition); }
+        .case-card:hover .case-overlay { background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.5) 100%); }
+        .case-tag { display: inline-block; background: var(--secondary); color: var(--white); padding: 0.4rem 1rem; border-radius: 50px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; width: fit-content; }
+        .case-title { font-size: 1.8rem; font-weight: 700; color: var(--white); margin-bottom: 0.5rem; }
+        .case-architect { font-size: 1rem; color: var(--accent); font-weight: 600; margin-bottom: 1rem; }
+        .case-desc { font-size: 0.95rem; color: rgba(255,255,255,0.8); line-height: 1.6; opacity: 0; transform: translateY(20px); transition: var(--transition); }
+        .case-card:hover .case-desc { opacity: 1; transform: translateY(0); }
+        .interactive-section { padding: 6rem 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: var(--white); position: relative; overflow: hidden; }
+        .interactive-section::before { content: ''; position: absolute; top: -50%; right: -50%; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%); animation: rotate 20s linear infinite; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .demo-wrapper { position: relative; z-index: 2; max-width: 900px; margin: 0 auto; }
+        .demo-tabs { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 2rem; justify-content: center; }
+        .demo-tab { background: rgba(255,255,255,0.2); border: 2px solid transparent; color: var(--white); padding: 1rem 1.5rem; border-radius: 50px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: var(--transition); backdrop-filter: blur(10px); }
+        .demo-tab:hover { background: rgba(255,255,255,0.3); transform: translateY(-2px); }
+        .demo-tab.active { background: var(--secondary); border-color: rgba(255,255,255,0.3); box-shadow: 0 10px 30px rgba(255,77,46,0.3); }
+        .demo-content { background: rgba(0,0,0,0.3); backdrop-filter: blur(20px); border-radius: 24px; padding: 2.5rem; border: 1px solid rgba(255,255,255,0.1); }
+        .demo-step { display: none; animation: fadeIn 0.5s; }
+        .demo-step.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .demo-step h3 { font-size: 1.8rem; margin-bottom: 1rem; color: var(--secondary); }
+        .demo-step > p { font-size: 1.1rem; margin-bottom: 1.5rem; line-height: 1.7; opacity: 0.95; }
+        .demo-list { list-style: none; display: grid; gap: 1rem; }
+        .demo-list li { background: rgba(255,255,255,0.1); padding: 1.2rem; border-radius: 12px; border-left: 3px solid var(--accent); font-size: 1rem; transition: var(--transition); }
+        .demo-list li:hover { background: rgba(255,255,255,0.15); transform: translateX(5px); }
+        .deliverables { padding: 6rem 0; background: var(--bg); }
+        .deliverables-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+        .deliverable-card { background: var(--white); border-radius: 20px; padding: 2rem; box-shadow: 0 10px 30px rgba(0,0,0,0.05); transition: var(--transition); border-top: 4px solid var(--secondary); position: relative; overflow: hidden; }
+        .deliverable-card::before { content: ''; position: absolute; top: 0; right: 0; width: 100px; height: 100px; background: linear-gradient(135deg, transparent 50%, rgba(255,77,46,0.05) 50%); }
+        .deliverable-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .deliverable-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .deliverable-number { width: 50px; height: 50px; background: var(--secondary); color: var(--white); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3rem; }
+        .deliverable-title { font-size: 1.3rem; font-weight: 700; color: var(--primary); }
+        .deliverable-card > p { color: var(--text-light); margin-bottom: 1.5rem; line-height: 1.6; }
+        .deliverable-list { list-style: none; }
+        .deliverable-list li { padding: 0.8rem 0; padding-left: 2rem; position: relative; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 0.95rem; color: var(--text); }
+        .deliverable-list li::before { content: '✓'; position: absolute; left: 0; color: var(--accent); font-weight: 700; font-size: 1.2rem; }
+        .team-section { padding: 6rem 0; background: var(--white); }
+        .team-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+        .team-card { background: var(--bg); border-radius: 20px; padding: 2.5rem 2rem; text-align: center; transition: var(--transition); position: relative; overflow: hidden; }
+        .team-card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--secondary), var(--accent)); transform: scaleX(0); transition: transform 0.3s; }
+        .team-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .team-card:hover::after { transform: scaleX(1); }
+        .team-avatar { width: 80px; height: 80px; background: linear-gradient(135deg, var(--secondary), var(--accent)); border-radius: 50%; margin: 0 auto 1.5rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--white); font-weight: 800; box-shadow: 0 10px 30px rgba(255,77,46,0.3); }
+        .team-role { color: var(--secondary); font-weight: 700; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 0.5rem; }
+        .team-card h3 { font-size: 1.4rem; margin-bottom: 1rem; color: var(--primary); }
+        .team-tasks { font-size: 0.95rem; color: var(--text-light); line-height: 1.6; }
+        footer { background: var(--primary); color: var(--white); padding: 4rem 0 2rem; position: relative; }
+        footer::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--secondary), transparent); }
+        .footer-content { text-align: center; max-width: 600px; margin: 0 auto; }
+        .footer-logo { font-size: 2rem; font-weight: 800; margin-bottom: 1rem; letter-spacing: -1px; }
+        .footer-text { opacity: 0.7; margin-bottom: 2rem; font-size: 1.1rem; line-height: 1.6; }
+        .footer-cta { display: inline-flex; align-items: center; gap: 0.8rem; background: var(--secondary); color: var(--white); padding: 1.2rem 2.5rem; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 1rem; transition: var(--transition); margin-bottom: 3rem; }
+        .footer-cta:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(255,77,46,0.4); }
+        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 2rem; margin-top: 2rem; font-size: 0.9rem; opacity: 0.5; }
+
+        @media (min-width: 768px) {
+            .menu-toggle { display: none; }
+            .nav-links { position: static; transform: none; flex-direction: row; padding: 0; background: transparent; box-shadow: none; gap: 2.5rem; max-height: none; overflow: visible; }
+            .nav-links li { border-bottom: none; }
+            .nav-links a { font-size: 0.95rem; padding: 0; padding-left: 0; }
+            .nav-links a::before { display: none; }
+            .nav-links a::after { content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 2px; background: var(--secondary); transition: width 0.3s; }
+            .nav-links a:hover::after { width: 100%; }
+            .nav-links a:hover { padding-left: 0; color: var(--secondary); }
+            .philosophy-grid { grid-template-columns: 1fr 1fr; gap: 4rem; }
+            .philosophy-image img { height: 500px; }
+            .techniques-grid { grid-template-columns: repeat(3, 1fr); }
+            .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+            .case-card.featured { grid-column: span 2; height: 500px; }
+            .deliverables-grid { grid-template-columns: repeat(2, 1fr); }
+            .team-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (min-width: 1024px) {
+            .techniques-grid { grid-template-columns: repeat(4, 1fr); }
+            .gallery-grid { grid-template-columns: repeat(3, 1fr); }
+            .case-card.featured { grid-column: span 2; }
+            .deliverables-grid { grid-template-columns: repeat(3, 1fr); }
+            .team-grid { grid-template-columns: repeat(4, 1fr); }
+            .timeline::before { left: 50%; transform: translateX(-50%); }
+            .timeline-item { padding-left: 0; width: 50%; }
+            .timeline-item:nth-child(odd) { margin-left: 0; padding-right: 3rem; text-align: right; }
+            .timeline-item:nth-child(even) { margin-left: 50%; padding-left: 3rem; }
+            .timeline-dot { left: 50%; transform: translateX(-50%); }
+            .timeline-item:nth-child(odd) .timeline-content { border-left: none; border-right: 4px solid var(--secondary); }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+    <nav class="nav" id="navbar">
+        <div class="nav-logo">EEP1</div>
+        <button class="menu-toggle" onclick="toggleMenu()" aria-label="Toggle menu">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links" id="navLinks">
+            <li><a href="#inicio" onclick="closeMenu()">Inicio</a></li>
+            <li><a href="#filosofia" onclick="closeMenu()">Filosofia</a></li>
+            <li><a href="#proceso" onclick="closeMenu()">Proceso</a></li>
+            <li><a href="#tecnicas" onclick="closeMenu()">Tecnicas</a></li>
+            <li><a href="#casos" onclick="closeMenu()">Casos</a></li>
+            <li><a href="#demo" onclick="closeMenu()">Demo</a></li>
+            <li><a href="#entregables" onclick="closeMenu()">Entregables</a></li>
+            <li><a href="#equipo" onclick="closeMenu()">Equipo</a></li>
+        </ul>
+    </nav>
+
+    <section class="hero" id="inicio">
+        <div class="hero-content">
+            <div class="hero-badge">Arquitectura + Creatividad</div>
+            <h1>EEP1<span>Proceso Creativo Arquitectonico</span></h1>
+            <p class="hero-subtitle">Desarrollo de proyectos con impacto real: desde la filosofia del habitar hasta las tecnicas de innovacion mas avanzadas</p>
+            <a href="#filosofia" class="hero-cta">Explorar Contenido</a>
+            <div class="hero-stats">
+                <div class="stat"><span class="stat-number">7</span><span class="stat-label">Bloques</span></div>
+                <div class="stat"><span class="stat-number">15+</span><span class="stat-label">Tecnicas</span></div>
+                <div class="stat"><span class="stat-number">5</span><span class="stat-label">Entregables</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="philosophy" id="filosofia">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Fundamentos</span>
+                <h2 class="section-title">Filosofia del Habitar</h2>
+            </div>
+            <div class="philosophy-grid">
+                <div class="philosophy-image">
+                    <img src="https://kimi-web-img.moonshot.cn/img/api.architectuul.org/a7db01cf3a114378d2cc09d27b176daf9d31855a.jpg" alt="Iglesia de la Luz">
+                    <div class="image-caption"><h4>Iglesia de la Luz</h4><p>Tadao Ando, 1989 — La luz como material arquitectonico</p></div>
+                </div>
+                <div class="philosophy-content">
+                    <h3>La Esencia del Habitar</h3>
+                    <p>Segun <strong>Martin Heidegger</strong>, habitar es mas que ocupar un espacio: es <em>dejar-morar</em>, custodiar la esencia de las cosas. La arquitectura verdadera crea lugares donde los mortales pueden estar en el mundo.</p>
+                    <p><strong>Gaston Bachelard</strong> anade la <em>poetica del espacio</em>: la casa como primer universo, el atico como recuerdo, el sotano como inconsciente.</p>
+                    <div class="quote-box">El habitar es el objetivo propio de la edificacion. Construir recibe su determinacion del habitar.<span class="quote-author">— Martin Heidegger, 1951</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="timeline-section" id="proceso">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Metodologia</span>
+                <h2 class="section-title">Etapas del Proceso Creativo</h2>
+            </div>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-phase">Fase 01</div>
+                        <h3 class="timeline-title">Preparacion</h3>
+                        <p class="timeline-desc">Inmersion en el problema, recopilacion de informacion, analisis del contexto y definicion de restricciones.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-phase">Fase 02</div>
+                        <h3 class="timeline-title">Incubacion</h3>
+                        <p class="timeline-desc">Descanso consciente, procesamiento subconsciente. Los ritmos cerebrales alfa y theta generan conexiones inesperadas.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-phase">Fase 03</div>
+                        <h3 class="timeline-title">Iluminacion</h3>
+                        <p class="timeline-desc">El insight repentino, la chispa creativa. Ocurre en momentos de relajacion: caminando, durmiendo.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-phase">Fase 04</div>
+                        <h3 class="timeline-title">Evaluacion</h3>
+                        <p class="timeline-desc">Analisis critico de la idea, verificacion de viabilidad tecnica y coherencia conceptual.</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div class="timeline-content">
+                        <div class="timeline-phase">Fase 05</div>
+                        <h3 class="timeline-title">Elaboracion</h3>
+                        <p class="timeline-desc">Desarrollo proyectual, iteraciones, refinamiento. Disciplina y tecnica materializan la intuicion.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="techniques-showcase" id="tecnicas">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" style="color: var(--accent);">Toolkit</span>
+                <h2 class="section-title" style="color: var(--white);">Arsenal de Tecnicas Creativas</h2>
+            </div>
+            <div class="techniques-grid">
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🧠</div>
+                    <div class="technique-name">Brainstorming</div>
+                    <div class="technique-desc">Generacion masiva sin censura</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">📝</div>
+                    <div class="technique-name">Brainwriting</div>
+                    <div class="technique-desc">Escritura silenciosa en rondas</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🗺️</div>
+                    <div class="technique-name">Mindmaps</div>
+                    <div class="technique-desc">Conexiones radiales visuales</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🔧</div>
+                    <div class="technique-name">SCAMPER</div>
+                    <div class="technique-desc">7 verbos creativos</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">⚖️</div>
+                    <div class="technique-name">PNI</div>
+                    <div class="technique-desc">Positivo-Negativo-Interesante</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🎩</div>
+                    <div class="technique-name">6 Sombreros</div>
+                    <div class="technique-desc">Pensamiento paralelo</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🔗</div>
+                    <div class="technique-name">Analogias</div>
+                    <div class="technique-desc">Transferencia de dominios</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">⚡</div>
+                    <div class="technique-name">TRIZ</div>
+                    <div class="technique-desc">Inventiva sistematica</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🎲</div>
+                    <div class="technique-name">4x4x4</div>
+                    <div class="technique-desc">Matriz de combinaciones</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">💡</div>
+                    <div class="technique-name">CRE-IN</div>
+                    <div class="technique-desc">Estimulacion emocional</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">🎯</div>
+                    <div class="technique-name">DO IT</div>
+                    <div class="technique-desc">Definir-Abrir-Identificar-Transformar</div>
+                </div>
+                <div class="technique-card" onclick="highlightTechnique(this)">
+                    <div class="technique-icon">👥</div>
+                    <div class="technique-name">Metodo 635</div>
+                    <div class="technique-desc">6 personas, 3 ideas, 5 minutos</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="case-studies" id="casos">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Referentes</span>
+                <h2 class="section-title">Casos de Estudio</h2>
+            </div>
+            <div class="gallery-grid">
+                <div class="case-card featured">
+                    <img src="https://kimi-web-img.moonshot.cn/img/upload.wikimedia.org/3971034b9549fa4345364096600140e662a11630.jpg" alt="Fallingwater">
+                    <div class="case-overlay">
+                        <span class="case-tag">Integracion Contexto</span>
+                        <h3 class="case-title">Fallingwater</h3>
+                        <p class="case-architect">Frank Lloyd Wright, 1935</p>
+                        <p class="case-desc">Integracion radical con la naturaleza. La arquitectura emerge del entorno en lugar de imponerse. Ejemplo supremo de sintesis entre construccion y paisaje.</p>
+                    </div>
+                </div>
+                <div class="case-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/i0.wp.com/21974c31237d1ee2b0719b0db5355888c1f376d8.jpg" alt="Farnsworth House">
+                    <div class="case-overlay">
+                        <span class="case-tag">Minimalismo</span>
+                        <h3 class="case-title">Farnsworth House</h3>
+                        <p class="case-architect">Mies van der Rohe, 1951</p>
+                        <p class="case-desc">Menos es mas. Estructura de acero y cristal que desmaterializa la arquitectura, fusionando interior y exterior en una continuidad espacial.</p>
+                    </div>
+                </div>
+                <div class="case-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/www.salk.edu/6166da7594b9e3564fb699f300dcb6e5e0521b54.jpg" alt="Salk Institute">
+                    <div class="case-overlay">
+                        <span class="case-tag">Luz y Materia</span>
+                        <h3 class="case-title">Salk Institute</h3>
+                        <p class="case-architect">Louis Kahn, 1965</p>
+                        <p class="case-desc">El silencio de la luz. Dos edificios simetricos que enmarcan el horizonte del Pacifico, celebrando la encounter entre ciencia y naturaleza.</p>
+                    </div>
+                </div>
+                <div class="case-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/images.adsttc.com/933c99a7af39992681a0d7a6924decfcd5434714.jpg" alt="Therme Vals">
+                    <div class="case-overlay">
+                        <span class="case-tag">Experiencia Sensorial</span>
+                        <h3 class="case-title">Therme Vals</h3>
+                        <p class="case-architect">Peter Zumthor, 1996</p>
+                        <p class="case-desc">Arquitectura como experiencia termica y tactil. Cuartos de bano esculpidos en piedra que exploran la memoria del lugar y los sentidos.</p>
+                    </div>
+                </div>
+                <div class="case-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/static.dezeen.com/7616951362e0a33dea1a070a19eca54c98b04fca.jpg" alt="CCTV">
+                    <div class="case-overlay">
+                        <span class="case-tag">Innovacion Estructural</span>
+                        <h3 class="case-title">CCTV Headquarters</h3>
+                        <p class="case-architect">Rem Koolhaas/OMA, 2012</p>
+                        <p class="case-desc">El rascacielos que se niega a ser uno. Un loop continuo que desafia la gravedad y las convenciones tipologicas del high-rise.</p>
+                    </div>
+                </div>
+                <div class="case-card">
+                    <img src="https://kimi-web-img.moonshot.cn/img/images.adsttc.com/aeeb944c2cd63de2953dd5b654b836851bae9a4e.jpg" alt="Bruder Klaus">
+                    <div class="case-overlay">
+                        <span class="case-tag">Espiritualidad</span>
+                        <h3 class="case-title">Bruder Klaus Chapel</h3>
+                        <p class="case-architect">Peter Zumthor, 2007</p>
+                        <p class="case-desc">Construida por campesinos con tecnicas tradicionales. El interior carbonizado crea una cueva meditativa iluminada por el cielo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="interactive-section" id="demo">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" style="color: var(--white); opacity: 0.8;">Demo Interactiva</span>
+                <h2 class="section-title" style="color: var(--white);">SCAMPER en Accion</h2>
+            </div>
+            <div class="demo-wrapper">
+                <div class="demo-tabs">
+                    <button class="demo-tab active" onclick="showTab('substitute', this)">Sustituir</button>
+                    <button class="demo-tab" onclick="showTab('combine', this)">Combinar</button>
+                    <button class="demo-tab" onclick="showTab('adapt', this)">Adaptar</button>
+                    <button class="demo-tab" onclick="showTab('modify', this)">Modificar</button>
+                </div>
+                <div class="demo-content">
+                    <div id="substitute" class="demo-step active">
+                        <h3>Sustituir materiales o elementos</h3>
+                        <p>Cambiar componentes por alternativas inesperadas. En arquitectura: materiales, estructuras, sistemas constructivos.</p>
+                        <ul class="demo-list">
+                            <li>Muros de agua dinamica en lugar de vidrio estatico</li>
+                            <li>Estructuras de hongos micelio en vez de concreto</li>
+                            <li>Iluminacion bioluminiscente natural por artificial</li>
+                            <li>Suelos de corcho regenerativo vs ceramicos</li>
+                        </ul>
+                    </div>
+                    <div id="combine" class="demo-step">
+                        <h3>Combinar funciones o espacios</h3>
+                        <p>Unir lo que nunca se mezcla. Crear hibridos funcionales que multiplican la utilidad del espacio.</p>
+                        <ul class="demo-list">
+                            <li>Escalera + biblioteca + sistema de iluminacion</li>
+                            <li>Fachada ventilada + recoleccion de agua lluvia</li>
+                            <li>Suelo radiante + almacenamiento termico + iluminacion</li>
+                            <li>Jardin vertical + sistema de filtracion de aire</li>
+                        </ul>
+                    </div>
+                    <div id="adapt" class="demo-step">
+                        <h3>Adaptar de otros contextos</h3>
+                        <p>Biomimetica y transferencia cultural. Tomar prestado de la naturaleza o de tradiciones constructivas.</p>
+                        <ul class="demo-list">
+                            <li>Ventilacion pasiva tipo termitero (sin energia)</li>
+                            <li>Estructuras tipo nido de aves: trenzado ligero</li>
+                            <li>Fachadas que cambian como piel de camaleon</li>
+                            <li>Sistemas de enfriamiento pasivo de patios arabes</li>
+                        </ul>
+                    </div>
+                    <div id="modify" class="demo-step">
+                        <h3>Modificar escala o propiedades</h3>
+                        <p>Magnificar, reducir, distorsionar. Cambiar la escala cambia la experiencia y la funcion.</p>
+                        <ul class="demo-list">
+                            <li>Ventanas que ocupan fachadas completas (maxima luz)</li>
+                            <li>Micro-viviendas con triple altura (amplitud)</li>
+                            <li>Texturas macro en superficies micro (tacto visual)</li>
+                            <li>Gradientes de transparencia en vez de binario abierto/cerrado</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="deliverables" id="entregables">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Productos</span>
+                <h2 class="section-title">5 Entregables Clave</h2>
+            </div>
+            <div class="deliverables-grid">
+                <div class="deliverable-card">
+                    <div class="deliverable-header">
+                        <div class="deliverable-number">1</div>
+                        <h3 class="deliverable-title">Documento de Sintesis</h3>
+                    </div>
+                    <p>Cada bloque condensado en maximo 2 paginas con conceptos clave, citas fundamentales y referencias visuales.</p>
+                    <ul class="deliverable-list">
+                        <li>Formato A4, tipografia legible</li>
+                        <li>Diagramas explicativos por bloque</li>
+                        <li>Glosario de terminos clave</li>
+                        <li>Bibliografia seleccionada</li>
+                    </ul>
+                </div>
+                <div class="deliverable-card">
+                    <div class="deliverable-header">
+                        <div class="deliverable-number">2</div>
+                        <h3 class="deliverable-title">Banco de Tecnicas</h3>
+                    </div>
+                    <p>Repositorio de metodos creativos aplicados especificamente a problemas arquitectonicos reales.</p>
+                    <ul class="deliverable-list">
+                        <li>Fichas tecnicas descargables (PDF)</li>
+                        <li>Ejemplos de aplicacion paso a paso</li>
+                        <li>Matriz de cuando usar cada tecnica</li>
+                        <li>Plantillas imprimibles para talleres</li>
+                    </ul>
+                </div>
+                <div class="deliverable-card">
+                    <div class="deliverable-header">
+                        <div class="deliverable-number">3</div>
+                        <h3 class="deliverable-title">Carpeta de Casos</h3>
+                    </div>
+                    <p>Estudio de referentes organizados por tipologia, estrategia espacial y resolucion constructiva.</p>
+                    <ul class="deliverable-list">
+                        <li>Fotografias de alta resolucion</li>
+                        <li>Planimetria basica (plantas/cortes)</li>
+                        <li>Analisis de concepto y estrategia</li>
+                        <li>Lecciones aplicables a proyectos</li>
+                    </ul>
+                </div>
+                <div class="deliverable-card">
+                    <div class="deliverable-header">
+                        <div class="deliverable-number">4</div>
+                        <h3 class="deliverable-title">Calendario de Dinamicas</h3>
+                    </div>
+                    <p>Programacion de ejercicios creativos grupales con objetivos especificos por sesion.</p>
+                    <ul class="deliverable-list">
+                        <li>Sesiones de 10-15 minutos</li>
+                        <li>Rotacion sistematica de tecnicas</li>
+                        <li>Registro de resultados y evolucion</li>
+                        <li>Protocolos de facilitacion</li>
+                    </ul>
+                </div>
+                <div class="deliverable-card">
+                    <div class="deliverable-header">
+                        <div class="deliverable-number">5</div>
+                        <h3 class="deliverable-title">Formato de Anteproyecto</h3>
+                    </div>
+                    <p>Template estandarizado que integre todas las variables: contexto, escala, intimidad, normativa.</p>
+                    <ul class="deliverable-list">
+                        <li>Checklist de variables a considerar</li>
+                        <li>Espacio estructurado para croquis</li>
+                        <li>Matriz de decision proyectual</li>
+                        <li>Rubrica de autoevaluacion</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="team-section" id="equipo">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag">Organizacion</span>
+                <h2 class="section-title">Distribucion del Equipo</h2>
+            </div>
+            <div class="team-grid">
+                <div class="team-card">
+                    <div class="team-avatar">1</div>
+                    <div class="team-role">Investigador Teorico</div>
+                    <h3>Bloques 1 + 4</h3>
+                    <p class="team-tasks">Filosofia del habitar, proceso proyectual, estudio de casos referentes. Profundizacion en Heidegger, Bachelard, Norberg-Schulz.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar">2</div>
+                    <div class="team-role">Facilitador Creativo</div>
+                    <h3>Bloques 2 + 3</h3>
+                    <p class="team-tasks">Neurocreatividad, tecnicas creativas, dinamicas grupales. Dominio de SCAMPER, 6 Sombreros, Brainstorming y metodos analogicos.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar">3</div>
+                    <div class="team-role">Analista Espacial</div>
+                    <h3>Bloques 5 + 6</h3>
+                    <p class="team-tasks">Variables espaciales, estrategias proyectuales, tectonica. Documentacion de campo, analisis normativo, estudios de escala.</p>
+                </div>
+                <div class="team-card">
+                    <div class="team-avatar">4</div>
+                    <div class="team-role">Gestor de Impacto</div>
+                    <h3>Bloque 7 + Coord.</h3>
+                    <p class="team-tasks">Proyectos con impacto real, contacto con comunidades, analisis critico. Coordinacion general y consolidacion de entregables.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-logo">EEP1 // Proceso Creativo</div>
+                <p class="footer-text">Arquitectura como acto de habitar, pensar y crear. Preparando equipos para proyectos con impacto real en el mundo.</p>
+                <a href="#inicio" class="footer-cta">Volver al Inicio ↑</a>
+                <div class="footer-bottom">
+                    © 2024 EEP1 - Estudio de Elementos de Proyecto 1<br>
+                    Facultad de Arquitectura
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile Menu Toggle
+        function toggleMenu() {
+            const navLinks = document.getElementById('navLinks');
+            const menuToggle = document.querySelector('.menu-toggle');
+            navLinks.classList.toggle('active');
+            menuToggle.classList.toggle('active');
+        }
+
+        function closeMenu() {
+            const navLinks = document.getElementById('navLinks');
+            const menuToggle = document.querySelector('.menu-toggle');
+            navLinks.classList.remove('active');
+            menuToggle.classList.remove('active');
+        }
+
+        // Tab functionality for Demo
+        function showTab(tabName, clickedTab) {
+            document.querySelectorAll('.demo-step').forEach(step => step.classList.remove('active'));
+            document.querySelectorAll('.demo-tab').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            clickedTab.classList.add('active');
+        }
+
+        // Highlight technique card
+        function highlightTechnique(card) {
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => card.style.transform = '', 150);
+        }
+
+        // Progress Bar
+        window.addEventListener('scroll', () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('progressBar').style.width = scrolled + '%';
+
+            // Navbar background on scroll
+            const navbar = document.getElementById('navbar');
+            if (winScroll > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Timeline Animation on Scroll
+        const observerOptions = { threshold: 0.2, rootMargin: '0px 0px -50px 0px' };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.timeline-item').forEach(item => observer.observe(item));
+
+        // Close menu when clicking outside
+        document.addEventListener('click', function(event) {
+            const nav = document.querySelector('.nav');
+            const navLinks = document.getElementById('navLinks');
+            if (!nav.contains(event.target) && navLinks.classList.contains('active')) {
+                closeMenu();
+            }
+        });
+
+        // Smooth scroll for all anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>
